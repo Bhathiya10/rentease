@@ -40,6 +40,13 @@ Sample requests are in [docs/api-tests.md](docs/api-tests.md).
 Data is stored in memory, so it resets when a service restarts.
 vehicle-service starts with three sample vehicles.
 
+## Web page (front end)
+`frontend/index.html` is a simple web page for the three services. Start all three services,
+then open the file in a browser (double-click it). It lets you register or log in, see
+vehicles, book one, and cancel a booking. The coloured dots at the top show which services
+are running. Each service allows the page to call it through a small CORS setting
+(`config/WebConfig.java`).
+
 ## Git branches
 - `main`: stable, submission-ready code
 - `develop`: integration branch
@@ -48,3 +55,4 @@ vehicle-service starts with three sample vehicles.
 ## Notes (education project)
 - Passwords are stored as plain text to keep the code simple. A real system would hash them.
 - There is no API gateway, payment or cloud deployment in this version.
+- CORS allows any origin (`*`) so the page can run from a file; a real system would list only its own website.
