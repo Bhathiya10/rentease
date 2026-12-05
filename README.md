@@ -1,7 +1,7 @@
 # RentEase - Online Vehicle Rental System
 
 A small educational microservices project for ITS4243 Microservices and Cloud Computing.
-Customers register, view vehicles and book them. Each business capability is its own
+Customers register, view vehicles, book and pay for them, and return them. Each business capability is its own
 Spring Boot service with its own database.
 
 ## Architecture
@@ -12,7 +12,9 @@ Spring Boot service with its own database.
 | --- | --- | --- |
 | user-service | 8081 | Register customers and log in |
 | vehicle-service | 8082 | Add, list, update and delete vehicles; track availability |
-| booking-service | 8083 | Create and cancel bookings; calls the other two services |
+| booking-service | 8083 | Create and cancel bookings; tracks status PENDING, CONFIRMED, COMPLETED, CANCELLED |
+| payment-service | 8084 | Online payment (simulated gateway), late fee charges, payment history |
+| rental-service | 8085 | Vehicle return, late fee calculation, vehicle condition |
 
 - One business scenario is owned by one service.
 - Each service has its own H2 in-memory database, so services never share tables.
@@ -23,17 +25,25 @@ Spring Boot service with its own database.
 1. Customer registers and logs in (user-service)
 2. Customer searches available vehicles (vehicle-service)
 3. Customer books a vehicle (booking-service, using the other two)
+4. Online payment processing and management (payment-service)
+5. Vehicle return and rental completion (rental-service)
+
+Booking status flow: PENDING -> (payment succeeds) CONFIRMED -> (vehicle returned) COMPLETED.
+A late return costs late days x price per day x 1.5. Card numbers ending in 0000 are declined (demo).
+Notifications are simulated as NOTIFICATION lines in the service console.
 
 ## Tech stack
 Java 21, Spring Boot 3.5, Maven, Spring Web, Spring Data JPA, H2, Validation.
 
 ## How to run
-Start the three services in separate terminals (any order, but start all three before booking):
+Start the five services in separate terminals, or run each `...Application` class in IntelliJ:
 
 ```
 cd user-service && mvn spring-boot:run
 cd vehicle-service && mvn spring-boot:run
 cd booking-service && mvn spring-boot:run
+cd payment-service && mvn spring-boot:run
+cd rental-service && mvn spring-boot:run
 ```
 
 Sample requests are in [docs/api-tests.md](docs/api-tests.md).
@@ -54,5 +64,5 @@ are running. Each service allows the page to call it through a small CORS settin
 
 ## Notes (education project)
 - Passwords are stored as plain text to keep the code simple. A real system would hash them.
-- There is no API gateway, payment or cloud deployment in this version.
+- Payment is simulated (no real gateway). There is no API gateway or cloud deployment in this version.
 - CORS allows any origin (`*`) so the page can run from a file; a real system would list only its own website.

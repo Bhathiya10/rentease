@@ -24,7 +24,7 @@ public class Booking {
 
     private Double totalCost;
 
-    // CONFIRMED or CANCELLED
+    // PENDING (waiting for payment), CONFIRMED (paid), COMPLETED (vehicle returned) or CANCELLED
     private String status;
 
     public Booking() {

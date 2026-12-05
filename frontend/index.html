@@ -26,15 +26,18 @@
   .chip.up i { background: #4ad18b; } .chip.down i { background: #ff6b60; }
   main { padding: 24px; }
   section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+  section.panel { border: 2px solid var(--amber); }
   h2 { margin: 0 0 14px; font-size: 20px; }
   .muted { color: var(--slate); font-size: 14px; }
   form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; align-items: end; }
   label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--slate); }
-  input { padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; background: #fff; color: var(--navy); }
-  input:focus-visible, button:focus-visible { outline: 3px solid var(--amber); outline-offset: 1px; }
+  input, select { padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; background: #fff; color: var(--navy); }
+  input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px solid var(--amber); outline-offset: 1px; }
   button { padding: 10px 16px; border: 0; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer;
            background: var(--navy); color: var(--paper); }
   button.alt { background: transparent; color: var(--navy); border: 1px solid var(--navy); }
+  button.small { padding: 6px 12px; font-size: 14px; }
+  button.go { background: var(--amber); color: var(--navy); }
   button.book { background: var(--amber); color: var(--navy); width: 100%; }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
   .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
@@ -49,10 +52,13 @@
   .price small { font-size: 13px; font-weight: 400; color: var(--slate); }
   .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; width: fit-content; }
   .badge.ok { background: #dff3e8; color: var(--ok); } .badge.no { background: #fbe3e1; color: var(--bad); }
+  .badge.wait { background: #fdf0d5; color: #8a5a00; } .badge.done { background: #d9edf0; color: #1d5a63; }
   table { width: 100%; border-collapse: collapse; font-size: 15px; }
-  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
   th { font-size: 13px; color: var(--slate); text-transform: uppercase; letter-spacing: 0.5px; }
+  td.actions { white-space: nowrap; display: flex; gap: 6px; }
   .table-scroll { overflow-x: auto; }
+  .note { margin: 10px 0 0; font-size: 13px; color: var(--slate); }
   #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: 90vw; padding: 12px 20px;
            border-radius: 10px; color: #fff; font-weight: 600; display: none; z-index: 5; }
   #toast.ok { background: var(--ok); } #toast.err { background: var(--bad); }
@@ -64,12 +70,14 @@
   <div class="wrap">
     <div>
       <h1>Rent<span>Ease</span></h1>
-      <p class="tagline">Online vehicle rental, built from three microservices</p>
+      <p class="tagline">Online vehicle rental, built from five microservices</p>
     </div>
     <div class="status" aria-label="Service status">
-      <span class="chip" id="st-user"><i></i>user-service :8081</span>
-      <span class="chip" id="st-vehicle"><i></i>vehicle-service :8082</span>
-      <span class="chip" id="st-booking"><i></i>booking-service :8083</span>
+      <span class="chip" id="st-user"><i></i>user :8081</span>
+      <span class="chip" id="st-vehicle"><i></i>vehicle :8082</span>
+      <span class="chip" id="st-booking"><i></i>booking :8083</span>
+      <span class="chip" id="st-payment"><i></i>payment :8084</span>
+      <span class="chip" id="st-rental"><i></i>rental :8085</span>
     </div>
   </div>
 </header>
@@ -116,11 +124,41 @@
     <h2>3. My bookings <small class="muted">(booking-service)</small></h2>
     <div class="table-scroll">
       <table>
-        <thead><tr><th>#</th><th>Vehicle</th><th>Dates</th><th>Total</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>#</th><th>Vehicle</th><th>Dates</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
         <tbody id="bookings"></tbody>
       </table>
     </div>
     <p class="muted" id="noBookings">Log in to see your bookings.</p>
+    <p class="note">A new booking is PENDING until it is paid. After payment it is CONFIRMED. When the vehicle is returned it is COMPLETED.</p>
+  </section>
+
+  <section id="actionPanel" class="panel" hidden>
+    <h2 id="panelTitle"></h2>
+    <p class="muted" id="panelInfo"></p>
+    <form id="panelForm"></form>
+    <p class="note" id="panelNote"></p>
+  </section>
+
+  <section id="paymentsSection">
+    <h2>4. Payments <small class="muted">(payment-service)</small></h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Reference</th><th>Booking</th><th>Type</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody id="payments"></tbody>
+      </table>
+    </div>
+    <p class="muted" id="noPayments">Log in to see your payments.</p>
+  </section>
+
+  <section id="rentalsSection">
+    <h2>5. Returns <small class="muted">(rental-service)</small></h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Booking</th><th>Returned on</th><th>Late days</th><th>Late fee</th><th>Vehicle condition</th><th>Status</th></tr></thead>
+        <tbody id="rentals"></tbody>
+      </table>
+    </div>
+    <p class="muted" id="noRentals">Log in to see your returns.</p>
   </section>
 </main>
 <footer>RentEase learning project · each section talks to a different service</footer>
@@ -130,14 +168,18 @@
 const API = {
   user: "http://localhost:8081",
   vehicle: "http://localhost:8082",
-  booking: "http://localhost:8083"
+  booking: "http://localhost:8083",
+  payment: "http://localhost:8084",
+  rental: "http://localhost:8085"
 };
 let currentUser = null;
 let vehicleCache = [];
+let bookingCache = [];
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const money = (n) => "Rs " + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+const vehicleName = (id) => { const v = vehicleCache.find((x) => x.id === id); return v ? v.make + " " + v.model : "Vehicle " + id; };
 
 let toastTimer;
 function toast(message, ok) {
@@ -146,7 +188,7 @@ function toast(message, ok) {
   t.className = ok ? "ok" : "err";
   t.style.display = "block";
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.style.display = "none"; }, 4500);
+  toastTimer = setTimeout(() => { t.style.display = "none"; }, 5500);
 }
 
 // One helper for every call to a service. Turns errors into readable messages.
@@ -170,7 +212,7 @@ async function api(url, options) {
 
 // ---- service status chips ----
 async function checkStatus() {
-  const checks = { user: "/api/users", vehicle: "/api/vehicles", booking: "/api/bookings" };
+  const checks = { user: "/api/users", vehicle: "/api/vehicles", booking: "/api/bookings", payment: "/api/payments", rental: "/api/rentals" };
   for (const key of Object.keys(checks)) {
     let up = false;
     try { up = (await fetch(API[key] + checks[key])).ok; } catch (e) { up = false; }
@@ -189,8 +231,11 @@ function showUser() {
     if (on) localStorage.setItem("rentease_user", JSON.stringify(currentUser));
     else localStorage.removeItem("rentease_user");
   } catch (e) { /* storage not available */ }
+  closePanel();
   renderVehicles();
   loadBookings();
+  loadPayments();
+  loadRentals();
 }
 
 $("tabLogin").onclick = () => { $("loginForm").hidden = false; $("registerForm").hidden = true; $("tabLogin").className = "on"; $("tabRegister").className = ""; };
@@ -234,7 +279,7 @@ function renderVehicles() {
       "<h3>" + esc(v.make) + " " + esc(v.model) + "</h3>" +
       '<span class="muted">' + esc(v.type || "Vehicle") + " · " + esc(v.registrationNumber) + "</span>" +
       '<div class="price">' + money(v.pricePerDay) + " <small>per day</small></div>" +
-      '<span class="badge ' + (v.available ? "ok" : "no") + '">' + (v.available ? "Available" : "Booked") + "</span>" +
+      '<span class="badge ' + (v.available ? "ok" : "no") + '">' + (v.available ? "Available" : "Not available") + "</span>" +
       '<button type="button" class="book" data-id="' + v.id + '"' + (canBook ? "" : " disabled") + ">" +
       (v.available ? "Book this vehicle" : "Not available") + "</button></div>";
   }).join("") || '<p class="muted">No vehicles found.</p>';
@@ -247,30 +292,41 @@ async function book(vehicleId) {
       method: "POST",
       body: JSON.stringify({ userId: currentUser.id, vehicleId: vehicleId, startDate: $("start").value, endDate: $("end").value })
     });
-    toast("Booking #" + booking.id + " confirmed. Total " + money(booking.totalCost), true);
+    toast("Booking #" + booking.id + " created (" + money(booking.totalCost) + "). Pay to confirm it.", true);
   } catch (err) { toast(err.message, false); }
-  await loadVehicles();
-  await loadBookings();
+  await refreshAll();
 }
 
-$("refreshVehicles").onclick = () => { loadVehicles(); loadBookings(); checkStatus(); };
+$("refreshVehicles").onclick = () => { refreshAll(); checkStatus(); };
+
+async function refreshAll() {
+  await loadVehicles();
+  await loadBookings();
+  await loadPayments();
+  await loadRentals();
+}
 
 // ---- bookings ----
+const statusClass = { PENDING: "wait", CONFIRMED: "ok", COMPLETED: "done", CANCELLED: "no" };
+
 async function loadBookings() {
   const body = $("bookings");
-  if (!currentUser) { body.innerHTML = ""; $("noBookings").hidden = false; $("noBookings").textContent = "Log in to see your bookings."; return; }
+  if (!currentUser) { bookingCache = []; body.innerHTML = ""; $("noBookings").hidden = false; $("noBookings").textContent = "Log in to see your bookings."; return; }
   try {
-    const list = await api(API.booking + "/api/bookings?userId=" + currentUser.id);
-    $("noBookings").hidden = list.length > 0;
+    bookingCache = await api(API.booking + "/api/bookings?userId=" + currentUser.id);
+    $("noBookings").hidden = bookingCache.length > 0;
     $("noBookings").textContent = "You have no bookings yet.";
-    body.innerHTML = list.map((b) => {
-      const v = vehicleCache.find((x) => x.id === b.vehicleId);
-      const name = v ? v.make + " " + v.model : "Vehicle " + b.vehicleId;
-      const confirmed = b.status === "CONFIRMED";
-      return "<tr><td>" + b.id + "</td><td>" + esc(name) + "</td><td>" + esc(b.startDate) + " to " + esc(b.endDate) + "</td><td>" + money(b.totalCost) + "</td>" +
-        '<td><span class="badge ' + (confirmed ? "ok" : "no") + '">' + esc(b.status) + "</span></td>" +
-        "<td>" + (confirmed ? '<button type="button" class="alt cancel" data-id="' + b.id + '">Cancel</button>' : "") + "</td></tr>";
+    body.innerHTML = bookingCache.map((b) => {
+      let actions = "";
+      if (b.status === "PENDING") actions += '<button type="button" class="small go pay" data-id="' + b.id + '">Pay</button>';
+      if (b.status === "CONFIRMED") actions += '<button type="button" class="small go ret" data-id="' + b.id + '">Return vehicle</button>';
+      if (b.status === "PENDING" || b.status === "CONFIRMED") actions += '<button type="button" class="small alt cancel" data-id="' + b.id + '">Cancel</button>';
+      return "<tr><td>" + b.id + "</td><td>" + esc(vehicleName(b.vehicleId)) + "</td><td>" + esc(b.startDate) + " to " + esc(b.endDate) + "</td><td>" + money(b.totalCost) + "</td>" +
+        '<td><span class="badge ' + (statusClass[b.status] || "no") + '">' + esc(b.status) + "</span></td>" +
+        '<td class="actions">' + actions + "</td></tr>";
     }).join("");
+    document.querySelectorAll("button.pay").forEach((b) => { b.onclick = () => openPay(Number(b.dataset.id)); });
+    document.querySelectorAll("button.ret").forEach((b) => { b.onclick = () => openReturn(Number(b.dataset.id)); });
     document.querySelectorAll("button.cancel").forEach((b) => { b.onclick = () => cancelBooking(Number(b.dataset.id)); });
   } catch (err) { toast("Bookings: " + err.message, false); }
 }
@@ -280,8 +336,108 @@ async function cancelBooking(id) {
     await api(API.booking + "/api/bookings/" + id + "/cancel", { method: "PUT" });
     toast("Booking #" + id + " cancelled. The vehicle is available again.", true);
   } catch (err) { toast(err.message, false); }
-  await loadVehicles();
-  await loadBookings();
+  closePanel();
+  await refreshAll();
+}
+
+// ---- action panel (pay / return) ----
+function closePanel() { $("actionPanel").hidden = true; $("panelForm").onsubmit = null; }
+
+function openPanel(title, info, formHtml, note, handler) {
+  $("panelTitle").textContent = title;
+  $("panelInfo").textContent = info;
+  $("panelForm").innerHTML = formHtml;
+  $("panelNote").textContent = note;
+  $("panelForm").onsubmit = handler;
+  $("cancelPanel").onclick = closePanel;
+  $("actionPanel").hidden = false;
+  $("actionPanel").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function openPay(id) {
+  const b = bookingCache.find((x) => x.id === id);
+  if (!b) return;
+  openPanel(
+    "Pay for booking #" + id,
+    vehicleName(b.vehicleId) + " · " + b.startDate + " to " + b.endDate + " · Total to pay: " + money(b.totalCost),
+    '<label>Payment method <select id="payMethod"><option>Visa</option><option>MasterCard</option></select></label>' +
+    '<label>Card number <input id="payCard" inputmode="numeric" autocomplete="off" placeholder="16 digits" required></label>' +
+    '<div><button type="submit" class="go">Pay ' + esc(money(b.totalCost)) + '</button> <button type="button" class="alt" id="cancelPanel">Close</button></div>',
+    "Demo only, no real money moves. Any card number of 12 to 19 digits is approved, except a number ending in 0000, which is declined.",
+    async (e) => {
+      e.preventDefault();
+      try {
+        const p = await api(API.payment + "/api/payments", {
+          method: "POST",
+          body: JSON.stringify({ bookingId: id, method: $("payMethod").value, cardNumber: $("payCard").value.replace(/\s+/g, "") })
+        });
+        if (p.status === "SUCCESS") {
+          toast("Payment approved (" + p.transactionRef + "). Booking #" + id + " is confirmed.", true);
+          closePanel();
+        } else {
+          toast("Payment failed: " + p.message, false);
+        }
+      } catch (err) { toast(err.message, false); }
+      await refreshAll();
+    }
+  );
+}
+
+function openReturn(id) {
+  const b = bookingCache.find((x) => x.id === id);
+  if (!b) return;
+  openPanel(
+    "Return vehicle for booking #" + id,
+    vehicleName(b.vehicleId) + " · scheduled return date: " + b.endDate,
+    '<label>Actual return date <input id="retDate" type="date" required value="' + esc(b.endDate) + '"></label>' +
+    '<label>Vehicle condition <select id="retCondition"><option value="GOOD">Good</option><option value="NEEDS_REPAIR">Needs repair</option></select></label>' +
+    '<label>Notes <input id="retNotes" placeholder="Optional"></label>' +
+    '<div><button type="submit" class="go">Record return</button> <button type="button" class="alt" id="cancelPanel">Close</button></div>',
+    "Each day after the scheduled return date costs 1.5 times the daily price. A vehicle that needs repair stays unavailable.",
+    async (e) => {
+      e.preventDefault();
+      try {
+        const r = await api(API.rental + "/api/rentals/return", {
+          method: "POST",
+          body: JSON.stringify({ bookingId: id, actualReturnDate: $("retDate").value, vehicleCondition: $("retCondition").value, notes: $("retNotes").value })
+        });
+        toast(r.lateFee > 0
+          ? "Returned " + r.lateDays + " day(s) late. Late fee " + money(r.lateFee) + " charged."
+          : "Vehicle returned on time. No late fee.", true);
+        closePanel();
+      } catch (err) { toast(err.message, false); }
+      await refreshAll();
+    }
+  );
+}
+
+// ---- payments and returns (shown as a note if their service is not running) ----
+async function loadPayments() {
+  const body = $("payments");
+  if (!currentUser) { body.innerHTML = ""; $("noPayments").hidden = false; $("noPayments").textContent = "Log in to see your payments."; return; }
+  try {
+    const list = (await api(API.payment + "/api/payments?userId=" + currentUser.id)).slice().reverse();
+    $("noPayments").hidden = list.length > 0;
+    $("noPayments").textContent = "No payments yet.";
+    body.innerHTML = list.map((p) =>
+      "<tr><td>" + esc(p.transactionRef) + "</td><td>#" + p.bookingId + "</td><td>" + (p.type === "LATE_FEE" ? "Late fee" : "Booking") + "</td><td>" + money(p.amount) + "</td>" +
+      '<td><span class="badge ' + (p.status === "SUCCESS" ? "ok" : "no") + '">' + esc(p.status) + "</span></td>" +
+      "<td>" + esc(String(p.createdAt || "").slice(0, 16).replace("T", " ")) + "</td></tr>").join("");
+  } catch (err) { body.innerHTML = ""; $("noPayments").hidden = false; $("noPayments").textContent = "Payments: " + err.message; }
+}
+
+async function loadRentals() {
+  const body = $("rentals");
+  if (!currentUser) { body.innerHTML = ""; $("noRentals").hidden = false; $("noRentals").textContent = "Log in to see your returns."; return; }
+  try {
+    const list = (await api(API.rental + "/api/rentals?userId=" + currentUser.id)).slice().reverse();
+    $("noRentals").hidden = list.length > 0;
+    $("noRentals").textContent = "No returns yet.";
+    body.innerHTML = list.map((r) =>
+      "<tr><td>#" + r.bookingId + "</td><td>" + esc(r.actualReturnDate) + "</td><td>" + r.lateDays + "</td><td>" + money(r.lateFee) + "</td>" +
+      "<td>" + (r.vehicleCondition === "GOOD" ? "Good" : "Needs repair") + "</td>" +
+      '<td><span class="badge done">' + esc(r.status) + "</span></td></tr>").join("");
+  } catch (err) { body.innerHTML = ""; $("noRentals").hidden = false; $("noRentals").textContent = "Returns: " + err.message; }
 }
 
 // ---- start up ----

@@ -1,6 +1,6 @@
 # API test requests
 
-Run all three services first. Use curl, or paste the same URLs and JSON bodies into Postman.
+Run all five services first. Use curl, or paste the same URLs and JSON bodies into Postman.
 On Windows PowerShell, use `curl.exe` instead of `curl`, or use Postman.
 
 ## user-service (8081)
@@ -51,7 +51,7 @@ Book vehicle 1 for user 1 (register a user first):
 ```
 curl -X POST http://localhost:8083/api/bookings -H "Content-Type: application/json" -d "{\"userId\":1,\"vehicleId\":1,\"startDate\":\"2026-12-10\",\"endDate\":\"2026-12-13\"}"
 ```
-Expected: status CONFIRMED, totalCost = 3 days x price per day (25500.0 for vehicle 1).
+Expected: status PENDING (until paid), totalCost = 3 days x price per day (25500.0 for vehicle 1).
 
 Check that the vehicle is now unavailable:
 ```
@@ -73,4 +73,36 @@ List bookings, get one, cancel (vehicle becomes available again):
 curl http://localhost:8083/api/bookings
 curl http://localhost:8083/api/bookings/1
 curl -X PUT http://localhost:8083/api/bookings/1/cancel
+```
+
+## payment-service (8084)
+
+Pay for booking 1 (approved):
+```
+curl -X POST http://localhost:8084/api/payments -H "Content-Type: application/json" -d "{\"bookingId\":1,\"method\":\"Visa\",\"cardNumber\":\"4111111111111111\"}"
+```
+Booking 1 is now CONFIRMED. Paying again returns 409.
+
+Declined card (number ends in 0000, booking stays PENDING; use another PENDING booking):
+```
+curl -X POST http://localhost:8084/api/payments -H "Content-Type: application/json" -d "{\"bookingId\":2,\"method\":\"Visa\",\"cardNumber\":\"4111111111110000\"}"
+```
+
+Payment history:
+```
+curl http://localhost:8084/api/payments?userId=1
+curl http://localhost:8084/api/payments?bookingId=1
+```
+
+## rental-service (8085)
+
+Return booking 1 (must be CONFIRMED). Use a date after the booking end date to get a late fee:
+```
+curl -X POST http://localhost:8085/api/rentals/return -H "Content-Type: application/json" -d "{\"bookingId\":1,\"actualReturnDate\":\"2026-12-15\",\"vehicleCondition\":\"GOOD\",\"notes\":\"ok\"}"
+```
+Expected: lateDays, lateFee = lateDays x price x 1.5, booking becomes COMPLETED, a LATE_FEE payment is created.
+`vehicleCondition` NEEDS_REPAIR keeps the vehicle unavailable.
+
+```
+curl http://localhost:8085/api/rentals?userId=1
 ```

@@ -1,16 +1,28 @@
 flowchart TB
-    client["Client<br/>Postman / curl"]
+    client["Client<br/>Web page / Postman"]
     user["user-service<br/>:8081<br/>Register, login"]
     vehicle["vehicle-service<br/>:8082<br/>Vehicles, availability"]
-    booking["booking-service<br/>:8083<br/>Bookings"]
-    udb[("user-db<br/>H2")]
-    vdb[("vehicle-db<br/>H2")]
-    bdb[("booking-db<br/>H2")]
+    booking["booking-service<br/>:8083<br/>Bookings, status"]
+    payment["payment-service<br/>:8084<br/>Payments, late fees"]
+    rental["rental-service<br/>:8085<br/>Returns, late fee"]
+    udb[("user-db")]
+    vdb[("vehicle-db")]
+    bdb[("booking-db")]
+    pdb[("payment-db")]
+    rdb[("rental-db")]
     client --> user
     client --> vehicle
     client --> booking
+    client --> payment
+    client --> rental
     user --- udb
     vehicle --- vdb
     booking --- bdb
-    booking -. "1. check user" .-> user
-    booking -. "2. reserve vehicle" .-> vehicle
+    payment --- pdb
+    rental --- rdb
+    booking -. "check user" .-> user
+    booking -. "reserve vehicle" .-> vehicle
+    payment -. "get booking, confirm" .-> booking
+    rental -. "get booking, complete" .-> booking
+    rental -. "free vehicle" .-> vehicle
+    rental -. "charge late fee" .-> payment
