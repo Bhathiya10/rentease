@@ -25,7 +25,7 @@ Spring Boot service with its own database.
 3. Customer books a vehicle (booking-service, using the other two)
 
 ## Tech stack
-Java 21, Spring Boot 3.5, Maven, Spring Web, Spring Data JPA, H2, Lombok, Validation.
+Java 21, Spring Boot 3.5, Maven, Spring Web, Spring Data JPA, H2, Validation.
 
 ## How to run
 Start the three services in separate terminals (any order, but start all three before booking):
