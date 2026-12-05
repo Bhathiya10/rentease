@@ -1,0 +1,50 @@
+# RentEase - Online Vehicle Rental System
+
+A small educational microservices project for ITS4243 Microservices and Cloud Computing.
+Customers register, view vehicles and book them. Each business capability is its own
+Spring Boot service with its own database.
+
+## Architecture
+
+![RentEase architecture](docs/architecture.png)
+
+| Service | Port | Responsibility |
+| --- | --- | --- |
+| user-service | 8081 | Register customers and log in |
+| vehicle-service | 8082 | Add, list, update and delete vehicles; track availability |
+| booking-service | 8083 | Create and cancel bookings; calls the other two services |
+
+- One business scenario is owned by one service.
+- Each service has its own H2 in-memory database, so services never share tables.
+- When a booking is created, booking-service calls **user-service** (does the customer exist?)
+  and **vehicle-service** (is the vehicle free? then mark it booked) over REST.
+
+## Business scenarios
+1. Customer registers and logs in (user-service)
+2. Customer searches available vehicles (vehicle-service)
+3. Customer books a vehicle (booking-service, using the other two)
+
+## Tech stack
+Java 21, Spring Boot 3.5, Maven, Spring Web, Spring Data JPA, H2, Lombok, Validation.
+
+## How to run
+Start the three services in separate terminals (any order, but start all three before booking):
+
+```
+cd user-service && mvn spring-boot:run
+cd vehicle-service && mvn spring-boot:run
+cd booking-service && mvn spring-boot:run
+```
+
+Sample requests are in [docs/api-tests.md](docs/api-tests.md).
+Data is stored in memory, so it resets when a service restarts.
+vehicle-service starts with three sample vehicles.
+
+## Git branches
+- `main`: stable, submission-ready code
+- `develop`: integration branch
+- `feature/<service-name>`: one branch per service
+
+## Notes (education project)
+- Passwords are stored as plain text to keep the code simple. A real system would hash them.
+- There is no API gateway, payment or cloud deployment in this version.

@@ -1,0 +1,16 @@
+flowchart TB
+    client["Client<br/>Postman / curl"]
+    user["user-service<br/>:8081<br/>Register, login"]
+    vehicle["vehicle-service<br/>:8082<br/>Vehicles, availability"]
+    booking["booking-service<br/>:8083<br/>Bookings"]
+    udb[("user-db<br/>H2")]
+    vdb[("vehicle-db<br/>H2")]
+    bdb[("booking-db<br/>H2")]
+    client --> user
+    client --> vehicle
+    client --> booking
+    user --- udb
+    vehicle --- vdb
+    booking --- bdb
+    booking -. "1. check user" .-> user
+    booking -. "2. reserve vehicle" .-> vehicle
